@@ -1,0 +1,14 @@
+{
+ "name": "doodly",
+ "direction": "Profile D",
+ "palette": {
+  "ink": "#33302b",
+  "paper": "#efe9db",
+  "accent": "#c24b32",
+  "neutral": "#898276",
+  "tint": "#faf8f2"
+ },
+ "fonts": [
+  "Gochi Hand"
+ ]
+}

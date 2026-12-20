@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>doodly &middot; generative doodle faces</title>
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" href="brand/svg/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/png/mark-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -11,153 +14,247 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
-    background: #efe9db;
-    color: #33302b;
-    height: 100vh;
+    font-family: "Patrick Hand", "Segoe Print", cursive;
+    background-color: #f0ece2;
+    color: #2f2b26;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+  }
+
+  .grain-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+    opacity: 0.42;
+  }
+
+  .page {
+    max-width: 760px;
+    width: 100%;
+    text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 0 20px;
-    overflow: hidden;
-  }
-
-  .page { max-width: 780px; width: 100%; text-align: center; }
-
-  .kicker {
-    font-size: 13px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    opacity: 0.6;
+    gap: 16px;
+    position: relative;
   }
 
   h1 {
     font-family: "Gochi Hand", "Segoe Print", cursive;
-    font-size: clamp(52px, 8.5vw, 84px);
+    font-size: clamp(58px, 9vw, 90px);
     line-height: 1;
-    margin-top: 2px;
-    transform: rotate(-2deg);
+    display: inline-flex;
+    align-items: baseline;
+    transform: rotate(-1.5deg);
   }
 
-  .squiggle { display: block; margin: 0 auto 10px; }
+  .title-mark {
+    height: 0.72em;
+    width: auto;
+    display: inline-block;
+    margin-right: 0.03em;
+    transform: translateY(0.03em);
+  }
+
+  .squiggle {
+    display: block;
+    margin: -10px auto 0;
+  }
 
   .lede {
-    font-size: clamp(16px, 2.1vw, 20px);
+    font-size: clamp(18px, 2.3vw, 22px);
     line-height: 1.4;
-    max-width: 580px;
-    margin: 0 auto;
+    max-width: 500px;
+    color: #4a4339;
   }
-  .lede em { font-style: normal; border-bottom: 2px dashed rgba(51, 48, 43, 0.5); }
+
+  /* Stacked sketchbook pad feel */
+  .pad-wrap {
+    position: relative;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .pad-under {
+    position: absolute;
+    inset: 0;
+    background: #e6dfd0;
+    border: 2px solid rgba(51, 48, 43, 0.2);
+    border-radius: 14px;
+    transform: rotate(1.3deg) translate(3px, 4px);
+    pointer-events: none;
+  }
 
   .strip {
-    margin: 14px auto 4px;
-    padding: 6px;
-    background: #faf8f2;
-    border: 2px solid rgba(51, 48, 43, 0.25);
-    border-radius: 10px;
-    box-shadow: 3px 4px 0 rgba(51, 48, 43, 0.15);
+    position: relative;
+    width: 100%;
+    padding: 14px 12px 10px;
+    background: #faf7ef;
+    border: 2px solid rgba(51, 48, 43, 0.3);
+    border-radius: 14px;
+    box-shadow: 4px 5px 0 rgba(51, 48, 43, 0.16);
     transform: rotate(-0.6deg);
-    overflow: hidden;
+    transition: transform 0.2s ease;
   }
-  .strip canvas { display: block; margin: 0 auto; }
-  .strip-note { font-size: 13px; opacity: 0.55; }
 
-  .features {
-    list-style: none;
-    margin: 16px auto 0;
-    max-width: 640px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 6px 22px;
-    text-align: left;
+  .strip:hover {
+    transform: rotate(-0.2deg);
   }
-  .features li {
-    font-size: 16px;
-    line-height: 1.35;
-    padding: 4px 10px;
-    border-left: 3px dashed rgba(51, 48, 43, 0.45);
+
+  .strip-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 6px;
+    font-size: 14px;
+    color: #6b6357;
   }
-  .features li:nth-child(odd) { transform: rotate(-0.4deg); }
-  .features li:nth-child(even) { transform: rotate(0.4deg); }
-  .features b { font-weight: normal; border-bottom: 2px solid rgba(51, 48, 43, 0.35); }
+
+  .ink-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ink-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .ink-dot:hover { transform: scale(1.2); }
+  .ink-dot.active { border-color: #2f2b26; transform: scale(1.15); }
+  .ink-dot[data-ink="graphite"] { background: #33302b; }
+  .ink-dot[data-ink="blue"] { background: #2b4a7a; }
+  .ink-dot[data-ink="sepia"] { background: #5a4030; }
+
+  .strip canvas {
+    display: block;
+    margin: 0 auto;
+    cursor: pointer;
+  }
+
+  .strip-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 15px;
+    color: #2b4a7a;
+    transform: rotate(-0.5deg);
+  }
+
+  .hand-arrow {
+    width: 26px;
+    height: 20px;
+    flex-shrink: 0;
+  }
 
   .cta-row {
     display: flex;
     gap: 14px;
     justify-content: center;
     align-items: center;
-    margin-top: 18px;
+    margin-top: 6px;
     flex-wrap: wrap;
   }
 
   .btn {
     display: inline-block;
     font-family: inherit;
-    font-size: 19px;
+    font-size: 20px;
     text-decoration: none;
-    padding: 9px 24px;
+    padding: 10px 26px;
     border-radius: 999px;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
   }
+
   .btn.big {
-    background: #33302b;
-    color: #f5f1e6;
-    box-shadow: 3px 4px 0 rgba(51, 48, 43, 0.35);
+    background: #2b4a7a;
+    color: #fcf8ee;
+    box-shadow: 3px 4px 0 rgba(51, 48, 43, 0.32);
     transform: rotate(-1deg);
   }
+
   .btn.ghost {
-    color: #33302b;
+    background: rgba(250, 247, 239, 0.8);
+    color: #2f2b26;
     border: 2px dashed rgba(51, 48, 43, 0.55);
     transform: rotate(1deg);
   }
-  .btn:hover { transform: rotate(0deg) scale(1.06); }
-  .btn.big:hover { box-shadow: 4px 6px 0 rgba(51, 48, 43, 0.35); }
 
-  footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 8px;
-    font-size: 13px;
-    opacity: 0.5;
-    text-align: center;
-    pointer-events: none;
+  .btn:hover { transform: rotate(0deg) scale(1.06); }
+  .btn.big:hover {
+    background: #213a61;
+    box-shadow: 4px 6px 0 rgba(51, 48, 43, 0.35);
+  }
+
+  .seed-note {
+    font-size: 14px;
+    color: #7a7266;
+    margin-top: 2px;
   }
 </style>
 </head>
 <body>
+<svg class="grain-overlay" aria-hidden="true">
+  <filter id="paper-grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"></feTurbulence>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.45  0 0 0 0 0.43  2.6 0 0 0 -1.15"></feColorMatrix>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#paper-grain)"></rect>
+</svg>
+
 <main class="page">
-  <p class="kicker">a tiny generative art toy</p>
-  <h1>doodly</h1>
+  <h1 aria-label="doodly"><img class="title-mark" src="brand/svg/mark-ink.svg" alt="d">oodly</h1>
   <svg class="squiggle" width="200" height="12" viewBox="0 0 220 14" aria-hidden="true">
     <path d="M4 8 Q 18 2, 32 8 T 60 8 T 88 8 T 116 8 T 144 8 T 172 8 T 200 8 T 216 7"
-          fill="none" stroke="#33302b" stroke-width="2.5" stroke-linecap="round"/>
+          fill="none" stroke="#2b4a7a" stroke-width="2.8" stroke-linecap="round"/>
   </svg>
-
   <p class="lede">
-    Every face here is <em>grown from a single number</em>. Pick a seed and the
-    math wobbles some ink across sketchbook paper: heads, hair, hats, moods.
-    No two pages alike, every page repeatable.
+    A sketchbook that never runs out of faces. Turn their heads, watch them look back, keep your favorites.
   </p>
 
-  <div class="strip"><canvas id="strip"></canvas></div>
-  <p class="strip-note">↑ real faces, sketched live in your browser just now</p>
+  <div class="pad-wrap">
+    <div class="pad-under" aria-hidden="true"></div>
+    <div class="strip">
+      <div class="strip-bar">
+        <span id="sheet-tag">sheet #0000</span>
+        <div class="ink-dots" role="group" aria-label="Switch ink color">
+          <button type="button" class="ink-dot active" data-ink="graphite" title="Graphite ink" aria-label="Graphite ink"></button>
+          <button type="button" class="ink-dot" data-ink="blue" title="Ballpoint blue ink" aria-label="Ballpoint blue ink"></button>
+          <button type="button" class="ink-dot" data-ink="sepia" title="Sepia ink" aria-label="Sepia ink"></button>
+        </div>
+      </div>
+      <canvas id="strip" title="Click to sketch a fresh row"></canvas>
+    </div>
+  </div>
 
-  <ul class="features">
-    <li><b>seeded & shareable</b>: the URL carries the seed; send a friend your exact page.</li>
-    <li><b>heads that turn</b>: open any doodle and drag to spin it around a real 3D skull.</li>
-    <li><b>they watch you</b>: enlarge a face and its pupils follow your mouse.</li>
-    <li><b>yours to keep</b>: export the sheet as PNG, or any face as crisp vector SVG.</li>
-  </ul>
+  <p class="strip-foot">
+    <svg class="hand-arrow" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19 C 11 19, 17 14, 18 5" />
+      <path d="M13 8 C 15 6, 17 4, 18 3 C 20 5, 22 7, 24 9" />
+    </svg>
+    <span>move your mouse, they turn to watch you (click to redraw)</span>
+  </p>
 
   <div class="cta-row">
-    <a class="btn big" href="app.html">start doodling &rarr;</a>
+    <a id="start-btn" class="btn big" href="app.html">start doodling &rarr;</a>
     <a class="btn ghost" href="https://github.com/mryan-3/doodly" target="_blank" rel="noopener">&#9733; github</a>
   </div>
+  <p class="seed-note">opens this exact seeded sheet in the full sketchbook</p>
 </main>
-
-<footer>made with ink & math &middot; no servers, no trackers &middot; everything runs right here in your browser</footer>
 
 <script src="js/random.js"></script>
 <script src="js/sketchy.js"></script>
@@ -165,36 +262,112 @@
 <script src="js/parts.js"></script>
 <script src="js/face.js"></script>
 <script>
-// Sketch a fresh row of faces with the real engine.
 (function () {
   const Rng = window.DoodlyRandom.Rng;
   const hashSeed = window.DoodlyRandom.hashSeed;
   const Face = window.DoodlyFace;
   const cv = document.getElementById('strip');
+  const sheetTag = document.getElementById('sheet-tag');
+  const startBtn = document.getElementById('start-btn');
+  const inkButtons = document.querySelectorAll('.ink-dot');
+
   const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(280, Math.min(cv.parentElement.clientWidth - 16, 680));
-  const h = 130;
+  const w = Math.max(280, Math.min(cv.parentElement.clientWidth - 24, 700));
+  const h = 152;
   cv.width = Math.floor(w * dpr);
   cv.height = Math.floor(h * dpr);
   cv.style.width = w + 'px';
   cv.style.height = h + 'px';
   const ctx = cv.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const master = (Math.random() * 0xffffffff) >>> 0;
-  const n = Math.max(3, Math.round(w / 140));
-  const cw = w / n;
-  const scale = Math.min(cw / (Face.BOX_W + 10), h / (Face.BOX_H + 10));
-  for (let i = 0; i < n; i++) {
-    const seed = hashSeed(master, i);
-    const recipe = Face.makeRecipe(new Rng(seed), seed);
-    const bw = Face.BOX_W * scale, bh = Face.BOX_H * scale;
-    Face.drawFace(ctx, recipe, seed, {
-      x: i * cw + (cw - bw) / 2,
-      y: (h - bh) / 2,
-      scale: scale
-    });
+  let items = [];
+  let gaze = null;
+  let pointer = null;
+  let currentInk = 'graphite';
+  let raf = null;
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function rollStrip() {
+    const master = (Math.random() * 0xffffffff) >>> 0;
+    sheetTag.textContent = 'sheet #' + (master % 100000);
+    startBtn.href = 'app.html#' + master + '/1';
+
+    const n = Math.max(3, Math.round(w / 145));
+    const cw = w / n;
+    const scale = Math.min(cw / (Face.BOX_W + 10), h / (Face.BOX_H + 10));
+    const bw = Face.BOX_W * scale;
+    const bh = Face.BOX_H * scale;
+    items = [];
+    for (let i = 0; i < n; i++) {
+      const seed = hashSeed(master, i);
+      const x = i * cw + (cw - bw) / 2;
+      const y = (h - bh) / 2;
+      items.push({
+        seed: seed,
+        recipe: Face.makeRecipe(new Rng(seed), seed),
+        x: x,
+        y: y,
+        cx: x + bw / 2,
+        cy: y + bh / 2,
+        scale: scale
+      });
+    }
+    drawStrip();
   }
+
+  function drawStrip() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const inkHex = Face.INKS[currentInk];
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      let poseOverride = null;
+      if (pointer) {
+        const dx = pointer.x - it.cx;
+        const dy = pointer.y - it.cy;
+        poseOverride = {
+          yaw: clamp(dx * 0.14, -36, 36),
+          pitch: clamp(-dy * 0.08, -18, 18)
+        };
+      }
+      Face.drawFace(ctx, it.recipe, it.seed, {
+        x: it.x,
+        y: it.y,
+        scale: it.scale,
+        ink: inkHex,
+        poseOverride: poseOverride,
+        gaze: gaze
+      });
+    }
+  }
+
+  window.addEventListener('mousemove', function (e) {
+    const rect = cv.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    gaze = { x: px, y: py };
+    pointer = { x: px, y: py };
+    if (raf == null) {
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        drawStrip();
+      });
+    }
+  });
+
+  cv.addEventListener('click', rollStrip);
+
+  inkButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentInk = btn.dataset.ink;
+      inkButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      drawStrip();
+    });
+  });
+
+  rollStrip();
 })();
 </script>
 </body>
