@@ -3,53 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>doodly &middot; generative doodle faces</title>
+<title>doodly &middot; sketchbook</title>
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" href="brand/svg/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/png/mark-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Patrick+Hand&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<svg class="grain-overlay" aria-hidden="true">
+  <filter id="paper-grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"></feTurbulence>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.45  0 0 0 0 0.43  2.6 0 0 0 -1.15"></feColorMatrix>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#paper-grain)"></rect>
+</svg>
+
 <header class="bar">
-  <h1>doodly</h1>
-  <p class="tag">procedurally generated doodle faces</p>
+  <a class="brand" href="index.html" aria-label="doodly">
+    <img class="brand-mark" src="brand/svg/mark-ink.svg" alt="d"><span>oodly</span>
+  </a>
+
+  <div class="pager">
+    <button id="prev-btn" class="ghost" title="Previous page (&larr;)">&larr;</button>
+    <span id="page-label">page 1</span>
+    <button id="next-btn" class="ghost" title="Next page (&rarr;)">&rarr;</button>
+  </div>
+
+  <form id="name-form" class="name-form">
+    <input id="name-input" type="text" maxlength="32" placeholder="type any name..." aria-label="Generate face from a name" autocomplete="off">
+    <button type="submit" class="ghost">go</button>
+  </form>
+
   <div class="controls">
-    <div class="pager">
-      <button id="prev-btn" title="Previous page (&larr;)">&larr; prev</button>
-      <span id="page-label">page 1</span>
-      <button id="next-btn" title="Next page (&rarr;)">next &rarr;</button>
+    <div class="swatches" role="group" aria-label="Ink color">
+      <button type="button" class="swatch ink active" data-ink="graphite" title="Graphite ink" aria-label="Graphite ink"></button>
+      <button type="button" class="swatch ink" data-ink="blue" title="Ballpoint blue ink" aria-label="Ballpoint blue ink"></button>
+      <button type="button" class="swatch ink" data-ink="sepia" title="Sepia ink" aria-label="Sepia ink"></button>
     </div>
-    <label>per page
-      <select id="count-select">
-        <option value="24">24</option>
-        <option value="48" selected>48</option>
-        <option value="96">96</option>
-      </select>
-    </label>
-    <label>ink
-      <select id="ink-select">
-        <option value="graphite" selected>graphite</option>
-        <option value="blue">ballpoint</option>
-        <option value="sepia">sepia</option>
-      </select>
-    </label>
-    <label>paper
-      <select id="paper-select">
-        <option value="cream" selected>cream</option>
-        <option value="white">white</option>
-        <option value="gray">gray</option>
-      </select>
-    </label>
-    <button id="regen-btn" title="Regenerate (R)">&#8635; redraw</button>
-    <button id="download-btn" title="Download as PNG">&darr; png</button>
-    <a class="about-link" href="index.html" title="What is this?">about</a>
+
+    <div class="swatches" role="group" aria-label="Paper tone">
+      <button type="button" class="swatch paper active" data-paper="cream" title="Cream paper" aria-label="Cream paper"></button>
+      <button type="button" class="swatch paper" data-paper="white" title="White paper" aria-label="White paper"></button>
+      <button type="button" class="swatch paper" data-paper="gray" title="Gray paper" aria-label="Gray paper"></button>
+    </div>
+
+    <button id="density-btn" class="ghost" title="Switch sheet density">12 / page</button>
+    <button id="regen-btn" class="primary" title="Redraw fresh faces (R)">&#8635; redraw</button>
+    <button id="download-btn" class="ghost" title="Download sheet as PNG">&darr; sheet</button>
   </div>
 </header>
 
-<main id="stage"><canvas id="sheet"></canvas></main>
+<main id="stage">
+  <canvas id="sheet"></canvas>
+</main>
 
-<div id="modal" class="modal hidden">
-  <div class="modal-inner">
-    <canvas id="modal-canvas" width="500" height="600"></canvas>
-    <p id="modal-caption"></p>
-    <button id="modal-svg-btn" title="Download this face as SVG">&darr; svg</button>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Inspect face">
+  <div class="modal-card">
+    <div class="modal-top">
+      <span id="modal-caption">face #1</span>
+      <div class="mode-pills" role="group" aria-label="Animation mode">
+        <button type="button" class="pill active" data-anim="still">still</button>
+        <button type="button" class="pill" data-anim="wiggle">wiggle</button>
+        <button type="button" class="pill" data-anim="turn">3D turn</button>
+      </div>
+      <button id="modal-close-btn" class="ghost icon-btn" title="Close (Esc)" aria-label="Close">&times;</button>
+    </div>
+    <canvas id="modal-canvas" width="460" height="520"></canvas>
+    <p id="modal-hint" class="modal-hint">drag to turn head &middot; double-click resets</p>
+    <div class="modal-actions">
+      <div class="modal-nav">
+        <button id="modal-prev-btn" class="ghost" title="Previous face (&larr;)">&larr;</button>
+        <button id="modal-next-btn" class="ghost" title="Next face (&rarr;)">&rarr;</button>
+      </div>
+      <div class="modal-exports">
+        <button id="modal-share-btn" class="ghost" title="Copy shareable link">copy link</button>
+        <button id="modal-png-btn" class="ghost" title="Download PNG">&darr; png</button>
+        <button id="modal-svg-btn" class="ghost" title="Download SVG">&darr; svg</button>
+        <button id="modal-gif-btn" class="primary" title="Download animated GIF">&darr; gif</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -59,6 +94,7 @@
 <script src="js/parts.js"></script>
 <script src="js/face.js"></script>
 <script src="js/svg.js"></script>
+<script src="js/gif.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
