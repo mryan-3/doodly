@@ -59,5 +59,21 @@
     return h >>> 0;
   }
 
-  global.DoodlyRandom = { Rng: Rng, mulberry32: mulberry32, hashSeed: hashSeed };
+  // Deterministic 32-bit FNV-1a hash for any name or word.
+  function hashString(text) {
+    const clean = String(text || '').trim().toLowerCase();
+    let h = 0x811C9DC5;
+    for (let i = 0; i < clean.length; i++) {
+      h ^= clean.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return hashSeed(h, 0xD00D1E);
+  }
+
+  global.DoodlyRandom = {
+    Rng: Rng,
+    mulberry32: mulberry32,
+    hashSeed: hashSeed,
+    hashString: hashString
+  };
 })(window);

@@ -44,8 +44,8 @@
     };
 
     const eyeType = rng.weighted([
-      ['open', 3], ['dot', 2], ['wide', 1.5], ['closed', 1.5],
-      ['half', 1.5], ['look', 1.5], ['wink', 0.8]
+      ['open', 3], ['dot', 2], ['sparkle', 2], ['wide', 1.5],
+      ['happy', 1.5], ['closed', 1.2], ['half', 1.5], ['look', 1.5], ['wink', 0.9]
     ]);
     const eyeDX = rng.float(10.5, 15);
     const eyeR = rng.float(3, 4.6);
@@ -62,8 +62,8 @@
     const noseDX = rng.chance(0.25) ? rng.float(-2.5, 2.5) : 0;
 
     const mouthType = rng.weighted([
-      ['smile', 3], ['grin', 1.5], ['flat', 1.5], ['frown', 1.2],
-      ['wave', 1], ['o', 0.8], ['open', 1]
+      ['smile', 3], ['grin', 1.6], ['smirk', 1.6], ['cat', 0.9],
+      ['flat', 1.3], ['frown', 1.0], ['wave', 0.9], ['o', 0.8], ['open', 0.9]
     ]);
     const mouthW = rng.float(7, 13);
     const mouthY = noseY + noseLen + rng.float(4, 8);
@@ -146,6 +146,7 @@
     const pose = opts.poseOverride
       ? { yaw: opts.poseOverride.yaw, pitch: opts.poseOverride.pitch, roll: recipe.pose.roll }
       : recipe.pose;
+    f.pose = pose;
 
     function latFor(y) {
       return Math.asin(Math.max(-0.98, Math.min(0.98, (60 - y) / recipe.ry))) / D;
@@ -251,18 +252,29 @@
       f.gazeR = gazeLocal(f.view.pts.eyeR);
     }
 
-    // Painterly order: behind → front.
+    // Painterly order with fineliner weight hierarchy:
+    // bold outer silhouette/hair/glasses, finer inner facial details.
+    const boldW = 1.6 + rng.next() * 0.35;
+    const fineW = boldW * 0.78;
+
+    ctx.lineWidth = boldW;
     P.drawNeck(ctx, rng, f);
     P.drawHead(ctx, rng, f);
     P.drawEars(ctx, rng, f);
+
+    ctx.lineWidth = fineW;
     P.drawBrows(ctx, rng, f);
     P.drawEyes(ctx, rng, f);
     P.drawNose(ctx, rng, f);
     P.drawMouth(ctx, rng, f);
     P.drawFacialHair(ctx, rng, f);
+
+    ctx.lineWidth = boldW;
     P.drawHair(ctx, rng, f);
     P.drawHat(ctx, rng, f);
     P.drawGlasses(ctx, rng, f);
+
+    ctx.lineWidth = fineW;
     P.drawExtras(ctx, rng, f);
 
     ctx.restore();

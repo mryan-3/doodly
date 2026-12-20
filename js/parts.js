@@ -53,9 +53,38 @@
     return pts;
   }
 
-  // The outline is now the true silhouette of the posed skull.
+  // Fill the posed skull with paper first so neck/back lines stay crisp,
+  // add subtle 3D cheek shading on the turned side, then ink the contour.
   function drawHead(ctx, rng, f) {
-    S.sketchClosed(ctx, rng, f.view.hull, 1.2, rng.chance(0.35) ? 2 : 1);
+    const prevFill = ctx.fillStyle;
+    ctx.fillStyle = f.paper;
+    S.fillClosed(ctx, rng, f.view.hull, 0.7);
+    ctx.fillStyle = prevFill;
+
+    // Subtle shadow hatch along the turned 3D cheek
+    const yaw = f.pose ? f.pose.yaw : 0;
+    if (Math.abs(yaw) > 10) {
+      const side = yaw > 0 ? -1 : 1;
+      const hull = f.view.hull;
+      const shadePts = [];
+      for (let i = 0; i < hull.length; i++) {
+        const p = hull[i];
+        if ((p[0] - f.cx) * side > f.rx * 0.42 && p[1] > f.cy - f.ry * 0.25) {
+          shadePts.push(p);
+        }
+      }
+      if (shadePts.length >= 3) {
+        shadePts.push([f.cx + side * f.rx * 0.48, f.cy + f.ry * 0.72]);
+        shadePts.push([f.cx + side * f.rx * 0.48, f.cy - f.ry * 0.15]);
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = ctx.lineWidth * 0.65;
+        S.hatchRegion(ctx, rng, shadePts, { spacing: 3.6, angle: side > 0 ? -0.65 : 0.65 });
+        ctx.restore();
+      }
+    }
+
+    S.sketchClosed(ctx, rng, f.view.hull, 1.0, rng.chance(0.4) ? 2 : 1);
   }
 
   function drawEars(ctx, rng, f) {
@@ -77,48 +106,50 @@
   // Drawn at the local origin of an eye anchor's tangent frame.
   // `gaze` (a unit direction in this eye's local frame) makes the pupil
   // track the mouse; without it pupils fall back to static placement.
+  function drawPupil(ctx, rng, px, py, rx, ry, paper) {
+    S.fillEllipse(ctx, rng, px, py, rx, ry, { wobble: 0.22, steps: 8 });
+    if (rx >= 1.15) {
+      const prev = ctx.fillStyle;
+      ctx.fillStyle = paper;
+      ctx.beginPath();
+      ctx.ellipse(px - rx * 0.3, py - ry * 0.3, rx * 0.28, ry * 0.28, 0, 0, PI * 2);
+      ctx.fill();
+      ctx.fillStyle = prev;
+    }
+  }
+
   function drawEye(ctx, rng, r, type, f, gaze) {
+    const gx = gaze ? gaze.x : f.lookDir * 0.35;
+    const gy = gaze ? gaze.y : -0.05;
     switch (type) {
       case 'dot':
-        S.fillEllipse(ctx, rng, 0, 0, r * 0.45, r * 0.55, { wobble: 0.35, steps: 8 });
+        drawPupil(ctx, rng, gx * r * 0.18, gy * r * 0.15, r * 0.52, r * 0.6, f.paper);
+        break;
+      case 'sparkle':
+        drawPupil(ctx, rng, gx * r * 0.22, gy * r * 0.18, r * 0.74, r * 0.82, f.paper);
         break;
       case 'open':
-        S.sketchEllipse(ctx, rng, 0, 0, r, r * 1.05, { wobble: 0.55, steps: 10 });
-        if (gaze) {
-          S.fillEllipse(ctx, rng,
-            gaze.x * r * 0.42 + (rng.next() - 0.5) * r * 0.14,
-            gaze.y * r * 0.42 + (rng.next() - 0.3) * r * 0.12,
-            r * 0.32, r * 0.38, { wobble: 0.3, steps: 7 });
-        } else {
-          S.fillEllipse(ctx, rng,
-            (rng.next() - 0.5) * r * 0.7,
-            (rng.next() - 0.3) * r * 0.5,
-            r * 0.32, r * 0.38, { wobble: 0.3, steps: 7 });
-        }
+        S.sketchEllipse(ctx, rng, 0, 0, r, r * 1.05, { wobble: 0.45, steps: 10 });
+        drawPupil(ctx, rng, gx * r * 0.4, gy * r * 0.38, r * 0.36, r * 0.42, f.paper);
         break;
       case 'wide':
-        S.sketchEllipse(ctx, rng, 0, 0, r * 1.35, r * 1.45, { wobble: 0.65, steps: 12 });
-        S.fillEllipse(ctx, rng,
-          gaze ? gaze.x * r * 0.5 : 0,
-          r * 0.15 + (gaze ? gaze.y * r * 0.4 : 0),
-          r * 0.3, r * 0.36, { wobble: 0.3, steps: 7 });
+        S.sketchEllipse(ctx, rng, 0, 0, r * 1.32, r * 1.4, { wobble: 0.55, steps: 12 });
+        drawPupil(ctx, rng, gx * r * 0.48, r * 0.1 + gy * r * 0.38, r * 0.35, r * 0.4, f.paper);
+        break;
+      case 'happy': // cheerful upward crescent ^
+        S.sketchArc(ctx, rng, 0, r * 0.4, r * 1.08, r * 0.95, PI * 1.15, PI * 1.85, { wobble: 0.38, steps: 6 });
         break;
       case 'closed': // sleepy lid: curve bowing down
-        S.sketchArc(ctx, rng, 0, -r * 0.5, r * 1.15, r * 1.15, PI * 0.15, PI * 0.85, { wobble: 0.45, steps: 5 });
+        S.sketchArc(ctx, rng, 0, -r * 0.5, r * 1.15, r * 1.15, PI * 0.15, PI * 0.85, { wobble: 0.4, steps: 5 });
         break;
       case 'half': // heavy lid over a small pupil
-        S.sketchLine(ctx, rng, -r, -r * 0.55, r, -r * 0.4, 0.45);
-        S.fillEllipse(ctx, rng,
-          gaze ? gaze.x * r * 0.3 : 0,
-          r * 0.3 + (gaze ? gaze.y * r * 0.25 : 0),
-          r * 0.4, r * 0.45, { wobble: 0.3, steps: 7 });
+        S.sketchLine(ctx, rng, -r, -r * 0.5, r, -r * 0.38, 0.4);
+        drawPupil(ctx, rng, gx * r * 0.3, r * 0.28 + gy * r * 0.22, r * 0.4, r * 0.44, f.paper);
         break;
       case 'look': // pupil glancing — follows the mouse when it can
-        S.sketchEllipse(ctx, rng, 0, 0, r, r * 1.05, { wobble: 0.55, steps: 10 });
-        S.fillEllipse(ctx, rng,
-          gaze ? gaze.x * r * 0.45 : r * 0.45 * f.lookDir,
-          gaze ? gaze.y * r * 0.45 : 0,
-          r * 0.32, r * 0.38, { wobble: 0.3, steps: 7 });
+        S.sketchEllipse(ctx, rng, 0, 0, r, r * 1.05, { wobble: 0.45, steps: 10 });
+        drawPupil(ctx, rng, gaze ? gaze.x * r * 0.45 : r * 0.45 * f.lookDir,
+          gaze ? gaze.y * r * 0.42 : 0, r * 0.36, r * 0.42, f.paper);
         break;
     }
   }
@@ -142,11 +173,10 @@
     const len = Math.max(3.5, f.eyeR * 1.5);
 
     if (type === 'unibrow') {
-      if (!f.view.pts.eyeL.vis || !f.view.pts.eyeR.vis) return;
-      // One stroke across both brows, drawn in the left eye's frame so
-      // it foreshortens with the turn.
-      withFrame(ctx, f.view.pts.eyeL, function () {
-        S.sketchLine(ctx, rng, -len, 0.6, 2 * f.eyeDX + len, -0.2, 0.55);
+      if (!f.view.pts.browL.vis || !f.view.pts.browR.vis) return;
+      // Draw across both brows in browL's frame so it sits above the eyes.
+      withFrame(ctx, f.view.pts.browL, function () {
+        S.sketchLine(ctx, rng, -len, 0.4, 2 * f.eyeDX + len, -0.3, 0.5);
       });
       return;
     }
@@ -239,6 +269,13 @@
           break;
         case 'o':
           S.sketchEllipse(ctx, rng, 0, 0, w * 0.24, w * 0.34, { wobble: 0.4, steps: 9 });
+          break;
+        case 'smirk':
+          S.sketchPolyline(ctx, rng, [[-w * 0.55, 0.6], [w * 0.2, 1.0], [w * 0.85, -1.6]], 0.35);
+          break;
+        case 'cat':
+          S.sketchArc(ctx, rng, -w * 0.38, -0.8, w * 0.4, w * 0.34, PI * 0.08, PI * 0.92, { wobble: 0.3, steps: 5 });
+          S.sketchArc(ctx, rng, w * 0.38, -0.8, w * 0.4, w * 0.34, PI * 0.08, PI * 0.92, { wobble: 0.3, steps: 5 });
           break;
         case 'open':
           S.fillEllipse(ctx, rng, 0, 0, w * 0.48, w * 0.34, { wobble: 0.45, steps: 9 });

@@ -7,11 +7,12 @@
 
   // ---------- point helpers ------------------------------------------
 
-  // Jitter the interior points of an open polyline, perpendicular to
-  // the path. Endpoints stay put so lines still connect where intended.
+  // Jitter the interior points of an open polyline with smooth correlated
+  // drift so strokes feel confident and hand-inked rather than jagged.
   function wobblePoints(pts, rng, amount, subdivisions) {
     const sub = subdivisions || 4;
     const out = [];
+    let drift = 0;
     for (let i = 0; i < pts.length - 1; i++) {
       const x1 = pts[i][0], y1 = pts[i][1];
       const x2 = pts[i + 1][0], y2 = pts[i + 1][1];
@@ -21,7 +22,8 @@
       for (let s = 0; s < sub; s++) {
         const t = s / sub;
         if (i === 0 && s === 0) { out.push([x1, y1]); continue; }
-        const w = (rng.next() - 0.5) * 2 * amount;
+        drift = drift * 0.55 + (rng.next() - 0.5) * 2 * amount * 0.7;
+        const w = drift + (rng.next() - 0.5) * amount * 0.35;
         out.push([x1 + dx * t + nx * w, y1 + dy * t + ny * w]);
       }
     }
@@ -30,11 +32,12 @@
     return out;
   }
 
-  // Jitter every point of a closed loop (blobs, heads, hair caps).
+  // Jitter every point of a closed loop with smooth correlated hand drift.
   function wobbleClosed(pts, rng, amount, subdivisions) {
     const sub = subdivisions || 4;
     const out = [];
     const n = pts.length;
+    let drift = (rng.next() - 0.5) * amount * 0.6;
     for (let i = 0; i < n; i++) {
       const x1 = pts[i][0], y1 = pts[i][1];
       const x2 = pts[(i + 1) % n][0], y2 = pts[(i + 1) % n][1];
@@ -43,7 +46,8 @@
       const nx = -dy / len, ny = dx / len;
       for (let s = 0; s < sub; s++) {
         const t = s / sub;
-        const w = (rng.next() - 0.5) * 2 * amount;
+        drift = drift * 0.58 + (rng.next() - 0.5) * 2 * amount * 0.65;
+        const w = drift + (rng.next() - 0.5) * amount * 0.3;
         out.push([x1 + dx * t + nx * w, y1 + dy * t + ny * w]);
       }
     }
